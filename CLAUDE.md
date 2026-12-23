@@ -13,11 +13,9 @@ Tier/concern split, port table, terminology, auth model live there. Not here.
 
 ## ⚠️ NEVER run the mutation gate by hand
 
-`yarn test:mutation` is **hook-only** — `pre-push` runs it, nothing else does, and neither a commit nor
-a one-file check is a reason to run it or `stryker` directly. To reproduce a survivor, apply the mutant
-by hand in the source and run `yarn test`, which takes seconds. Why: [`REPO.md`](./REPO.md).
-⚠️ Since ADR-055 the script has a second caller, `.github/workflows/gates.yml`, which runs it on
-every pull request — two callers, both automated, and a hand is neither.
+`yarn test:mutation` is **CI-only** — `.github/workflows/gates.yml` runs it, nothing else does, and neither a
+commit nor a one-file check is a reason to run it or `stryker` directly. To reproduce a survivor, apply the
+mutant by hand in the source and run `yarn test`, which takes seconds. Why: [`REPO.md`](./REPO.md).
 
 ## Rules
 
@@ -25,13 +23,16 @@ every pull request — two callers, both automated, and a hand is neither.
 - Merged → delete branch: `git branch -d <slug>`. `-d` only. `-D` never.
 - **Push-on-request:** no `git push` unless the user asked for it in that message.
 - **Never lower a coverage or mutation threshold, and never remove a gate.** Threshold miss → write the
-  missing test. Bypasses (`SKIP_QODANA=1`, `--no-verify`) are gate removals: use only when the user says so.
+  missing test. Bypasses (`--no-verify`) are gate removals: use only when the user says so.
 - Two spaces, not tabs. prettier enforces it (`useTabs: false`, `tabWidth: 2`), and eslint `indent` is set to 2 for the tests.
 - English only — identifiers, comments, fixtures. No exception.
-- `osv-scanner.toml` ignores GHSA-vfj7-8cjw-p6xm (braces, dev toolchain only) until 2027-01-15 under ADR-057. The entry expires on purpose: after that date the Scorecard Vulnerabilities check and the pre-push floor fail again. Delete it as soon as a patched braces exists.
+- `osv-scanner.toml` ignores GHSA-vfj7-8cjw-p6xm (braces, dev toolchain only) until 2027-01-15 under ADR-057. The
+  entry expires on purpose: after that date the Scorecard Vulnerabilities check and the `scorecard-floor` CI job
+  fail again. Delete it as soon as a patched braces exists.
 - Domain query/mutation → **resource** svc. Token lifecycle → **authorization** svc.
 
 ## Gates
 
-commit → secret guard, lint, types, coverage, Qodana. push → same + semgrep (SAST) + trivy (dependency
-advisories) + mutation. All blocking. Why: [`REPO.md`](./REPO.md).
+commit → main-branch and secret guards, eslint + prettier on the staged files, `yarn typecheck`. push →
+`yarn typecheck`. CI (`gates.yml`) → semgrep, trivy, lint, types, coverage, mutation; Qodana on a `v*` tag. Why:
+[`REPO.md`](./REPO.md).
